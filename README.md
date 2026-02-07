@@ -1,4 +1,4 @@
-# unity_inscpector
+# unity_inspector
 ## GameObject inspector for unity games using il2cpp
 ## &#x26A0;&#xFE0F; UNSTABLE / UNDER DEVELOPMENT &#x26A0;&#xFE0F;
 
