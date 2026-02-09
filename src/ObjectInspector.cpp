@@ -74,7 +74,7 @@ bool ObjectInspector::Draw()
 	{
 		if (ImGui::IsWindowFocused())
 		{
-			unity_inspector->selected_object_ = obj.get_obj();
+			unity_inspector->selected_object = obj.get_obj();
 
 			if (three_pane)
 				three_pane->selected_object = obj.get_obj();
@@ -91,7 +91,8 @@ bool ObjectInspector::Draw()
 				MiniTableRow2("Name", [&]() {
 					auto read_func = [&]() { return obj->get_name()->AsU16StringView(); };
 					auto write_func = [&](const auto& new_str) { obj->set_name(System::String::New(new_str)); };
-					MiniFieldText(read_func, write_func);
+					if (MiniFieldText(read_func, write_func))
+						unity_inspector->ClearSceneCaches(); // scene inspectors have cached object names
 				});
 			});
 
@@ -169,13 +170,14 @@ bool ObjectInspector::Draw()
 				}
 
 				{
-					ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_Leaf;
+					ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_SpanFullWidth;
 
-					if (comp == unity_inspector->selected_instance_)
+					if (comp == unity_inspector->selected_instance)
 						node_flags |= ImGuiTreeNodeFlags_Selected;
 
-					if (comp == three_pane->selected_instance)
-						node_flags |= ImGuiTreeNodeFlags_Selected;
+					if (three_pane)
+						if (comp == three_pane->selected_instance)
+							node_flags |= ImGuiTreeNodeFlags_Selected;
 
 					bool opened = ImGui::TreeNodeEx("##comp", node_flags, "%s", comp->GetClass()->GetName().data());
 
@@ -198,6 +200,9 @@ bool ObjectInspector::Draw()
 
 						if (ImGui::MenuItem("Inspect in a new window"))
 							unity_inspector->OpenNewInstanceInspector(nullptr, comp);
+
+						if (ImGui::MenuItem("Destroy"))
+							UnityEngine::Object::Destroy(comp);
 
 						ImGui::EndPopup();
 					}

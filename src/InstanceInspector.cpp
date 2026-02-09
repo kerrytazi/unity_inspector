@@ -15,7 +15,7 @@
 
 InstanceInspector::InstanceInspector(UnityInspector* _unity_inspector, const std::shared_ptr<ThreePaneDock>& _three_pane, int _id, System::Object* _obj)
 	: BaseInspector(_unity_inspector, _three_pane, std::string(_obj->GetClass()->GetName()) + "##_InstanceInspector_" + su::u8(_id), _id)
-	, obj{ il2cpp::gc_ref(_obj) }
+	, obj{ make_wref(_obj) }
 {
 	text_filter_field = std::make_unique<MyImGuiTextFilter>();
 	text_filter_property = std::make_unique<MyImGuiTextFilter>();
@@ -70,7 +70,7 @@ bool InstanceInspector::Draw()
 	{
 		if (ImGui::IsWindowFocused())
 		{
-			unity_inspector->selected_instance_ = obj.get_obj();
+			unity_inspector->selected_instance = obj.get_obj();
 
 			if (three_pane)
 				three_pane->selected_instance = obj.get_obj();
@@ -104,18 +104,21 @@ bool InstanceInspector::Draw()
 
 						if (text_filter_field->IsActive())
 						{
-							if (!text_filter_field->IsIncluded(k->GetName()) &&
-								!text_filter_field->IsIncluded(field->GetName()) &&
-								!text_filter_field->IsIncluded(field->GetType()->_GetName()))
-							{
-								continue;
-							}
-
 							if (text_filter_field->IsExcluded(k->GetName()) ||
 								text_filter_field->IsExcluded(field->GetName()) ||
 								text_filter_field->IsExcluded(field->GetType()->_GetName()))
 							{
 								continue;
+							}
+
+							if (text_filter_field->HaveIncludes())
+							{
+								if (!text_filter_field->IsIncluded(k->GetName()) &&
+									!text_filter_field->IsIncluded(field->GetName()) &&
+									!text_filter_field->IsIncluded(field->GetType()->_GetName()))
+								{
+									continue;
+								}
 							}
 						}
 
@@ -125,7 +128,7 @@ bool InstanceInspector::Draw()
 
 							ImGui::Selectable("##Row", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
 
-							if (ImGui::BeginPopupContextItem("RowContextMenu"))
+							if (ImGui::BeginPopupContextItem())
 							{
 								if (ImGui::MenuItem("Copy Class"))
 								{
@@ -196,18 +199,21 @@ bool InstanceInspector::Draw()
 
 						if (text_filter_property->IsActive())
 						{
-							if (!text_filter_property->IsIncluded(k->GetName()) &&
-								!text_filter_property->IsIncluded(prop->GetName()) &&
-								!text_filter_property->IsIncluded(prop_type->_GetName()))
-							{
-								continue;
-							}
-
 							if (text_filter_property->IsExcluded(k->GetName()) ||
 								text_filter_property->IsExcluded(prop->GetName()) ||
 								text_filter_property->IsExcluded(prop_type->_GetName()))
 							{
 								continue;
+							}
+
+							if (text_filter_property->HaveIncludes())
+							{
+								if (!text_filter_property->IsIncluded(k->GetName()) &&
+									!text_filter_property->IsIncluded(prop->GetName()) &&
+									!text_filter_property->IsIncluded(prop_type->_GetName()))
+								{
+									continue;
+								}
 							}
 						}
 
@@ -216,7 +222,7 @@ bool InstanceInspector::Draw()
 
 							ImGui::Selectable("##Row", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
 
-							if (ImGui::BeginPopupContextItem("RowContextMenu"))
+							if (ImGui::BeginPopupContextItem())
 							{
 								if (ImGui::MenuItem("Copy Class"))
 								{
@@ -252,7 +258,7 @@ bool InstanceInspector::Draw()
 							if (ConditionalImGuiDisabled(!mget, [&]() { return ImGui::Button("get"); }))
 							{
 								if (auto res = mget->RuntimeInvoke<System::Object*>(obj.get_obj()))
-									prop_results[mget] = il2cpp::gc_ref(*res);
+									prop_results[mget] = make_ref(*res);
 								else
 									prop_results[mget] = std::nullopt;
 							}
@@ -275,7 +281,7 @@ bool InstanceInspector::Draw()
 									if (opt->is_alive())
 									{
 										auto obj = opt->get_obj();
-										void* inst = obj;
+										void* inst = &obj;
 
 										if (obj->GetClass()->IsValueType())
 											inst = obj->Unbox();

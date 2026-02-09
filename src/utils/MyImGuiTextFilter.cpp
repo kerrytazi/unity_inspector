@@ -16,8 +16,9 @@ void MyImGuiTextFilter::DrawContextMenuItem()
 	}
 }
 
-void MyImGuiTextFilter::DrawSearchInput()
+bool MyImGuiTextFilter::DrawSearchInput()
 {
+	bool changed = false;
 	//ImGui::SetNextItemWidth(-FLT_MIN);
 
 	ImGuiInputTextFlags input_flags = 0;
@@ -26,26 +27,46 @@ void MyImGuiTextFilter::DrawSearchInput()
 		input_flags |= ImGuiInputTextFlags_EnterReturnsTrue;
 
 	if (ImGui::InputTextWithHint("##Filter", "incl,-excl", im_buf_, sizeof(im_buf_), input_flags))
+	{
+		changed = true;
 		RecreateFilter();
+	}
 
 	ImGui::SameLine();
 
-	if (ImGui::Button("Clear"))
+	if (ImGui::Button("Clear") && im_buf_[0] != '\0')
 	{
 		im_buf_[0] = '\0';
+		changed = true;
 		RecreateFilter();
 	}
+
+	return changed;
+}
+
+MyImGuiTextFilter::MyImGuiTextFilter()
+{
+	im_buf_[0] = '\0';
+}
+
+bool MyImGuiTextFilter::IsActive() const
+{
+	return active_;
+}
+
+bool MyImGuiTextFilter::HaveIncludes() const
+{
+	return !includes_.empty();
 }
 
 bool MyImGuiTextFilter::IsIncluded(std::string_view val) const
 {
-	if (includes_.empty())
-	{
-		assert(!excludes_.empty());
-		return true;
-	}
-
 	return IsInList(includes_, val, case_sensitive_);
+}
+
+bool MyImGuiTextFilter::IsExcluded(std::string_view val) const
+{
+	return IsInList(excludes_, val, case_sensitive_);
 }
 
 void MyImGuiTextFilter::RecreateFilter()

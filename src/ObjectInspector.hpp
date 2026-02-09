@@ -12,7 +12,7 @@ struct ThreePaneDock;
 
 struct ObjectInspector : BaseInspector
 {
-	il2cpp::gc_ref<UnityEngine::GameObject> obj;
+	gc_wref<UnityEngine::GameObject> obj;
 	std::vector<char> obj_name_cache;
 	std::string obj_full_path_cache;
 

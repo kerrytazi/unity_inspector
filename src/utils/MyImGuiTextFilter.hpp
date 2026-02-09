@@ -10,24 +10,14 @@ public:
 
 	void DrawContextMenuItem();
 
-	void DrawSearchInput();
+	bool DrawSearchInput();
 
-	MyImGuiTextFilter()
-	{
-		im_buf_[0] = '\0';
-	}
+	MyImGuiTextFilter();
 
-	bool IsActive() const
-	{
-		return active_;
-	}
-
+	bool IsActive() const;
+	bool HaveIncludes() const;
 	bool IsIncluded(std::string_view val) const;
-
-	bool IsExcluded(std::string_view val) const
-	{
-		return IsInList(excludes_, val, case_sensitive_);
-	}
+	bool IsExcluded(std::string_view val) const;
 
 private:
 

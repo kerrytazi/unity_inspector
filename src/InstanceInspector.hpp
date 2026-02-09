@@ -13,9 +13,9 @@ struct UnityInspector;
 
 struct InstanceInspector : BaseInspector
 {
-	il2cpp::gc_ref<System::Object> obj;
+	gc_wref<System::Object> obj;
 
-	std::map<const il2cpp::Method*, std::optional<il2cpp::gc_ref<System::Object>>> prop_results;
+	std::map<const il2cpp::Method*, std::optional<gc_ref<System::Object>>> prop_results;
 
 	std::unique_ptr<MyImGuiTextFilter> text_filter_field;
 	std::unique_ptr<MyImGuiTextFilter> text_filter_property;

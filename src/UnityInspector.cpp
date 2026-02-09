@@ -10,6 +10,7 @@
 #include "ObjectInspector.hpp"
 #include "SceneInspector.hpp"
 #include "ThreePaneDock.hpp"
+#include "Clipboard.hpp"
 
 template <typename T> requires std::is_base_of_v<BaseInspector, T>
 static int FindEmptyID(const std::vector<std::shared_ptr<T>>& inspectors)
@@ -36,6 +37,7 @@ static std::shared_ptr<T>& OpenNewInspector(UnityInspector* unity_inspector, con
 
 UnityInspector::UnityInspector()
 {
+	clipboard = std::make_unique<Clipboard>();
 }
 
 UnityInspector::~UnityInspector()
@@ -49,30 +51,30 @@ void UnityInspector::Load()
 
 void UnityInspector::Update()
 {
-	if (dockspace_active_)
+	if (dockspace_active)
 		return;
 
 	if (UnityEngine::Input::GetKeyDown(UnityEngine::KeyCode::U) &&
 		UnityEngine::Input::GetKey(UnityEngine::KeyCode::LeftAlt))
 	{
-		dockspace_active_ = true;
+		dockspace_active = true;
 
-		if (scene_inspectors_.empty())
+		if (scene_inspectors.empty())
 			OpenNewSceneInspector();
 	}
 }
 
 bool UnityInspector::IsForceImGui()
 {
-	return dockspace_active_;
+	return dockspace_active;
 }
 
 void UnityInspector::OnPostImGuiMenu()
 {
-	if (dockspace_active_ && ImGui::IsKeyDown(ImGuiKey_LeftAlt) && ImGui::IsKeyPressed(ImGuiKey_U, false))
-		dockspace_active_ = false;
+	if (dockspace_active && ImGui::IsKeyDown(ImGuiKey_LeftAlt) && ImGui::IsKeyPressed(ImGuiKey_U, false))
+		dockspace_active = false;
 
-	if (!dockspace_active_)
+	if (!dockspace_active)
 		return;
 
 	ImGui::SetNextWindowPos(ImVec2(0, 0));
@@ -98,7 +100,33 @@ void UnityInspector::OnPostImGuiMenu()
 				OpenNewSceneInspector();
 
 			if (ImGui::MenuItem("Close"))
-				dockspace_active_ = false;
+				dockspace_active = false;
+
+			if (ImGui::BeginMenu("UI Scale"))
+			{
+				auto& scale = ImGui::GetStyle().FontScaleMain;
+
+				auto add_item = [&](const char* text, float val) {
+					bool selected = val == scale;
+
+					if (ImGui::MenuItem(text, nullptr, &selected))
+						scale = val;
+				};
+
+				add_item( "25%", 0.25f);
+				add_item( "50%", 0.50f);
+				add_item( "75%", 0.75f);
+				add_item("100%", 1.00f);
+				add_item("125%", 1.25f);
+				add_item("150%", 1.50f);
+				add_item("175%", 1.75f);
+				add_item("200%", 2.00f);
+				add_item("250%", 2.50f);
+				add_item("300%", 3.00f);
+				add_item("400%", 4.00f);
+
+				ImGui::EndMenu();
+			}
 
 			ImGui::EndMenu();
 		}
@@ -106,7 +134,7 @@ void UnityInspector::OnPostImGuiMenu()
 		ImGui::EndMenuBar();
 	}
 
-	for (auto& scene_inspector : scene_inspectors_)
+	for (auto& scene_inspector : scene_inspectors)
 	{
 		if (!scene_inspector->three_pane)
 			continue;
@@ -141,23 +169,29 @@ void UnityInspector::OnPostImGuiMenu()
 	};
 
 	// Reset each frame.
-	selected_instance_ = nullptr;
-	selected_object_ = nullptr;
+	selected_instance = nullptr;
+	selected_object = nullptr;
 
 	// Order of draw_inspectors is important!
-	draw_inspectors(component_inspectors_);
-	draw_inspectors(object_inspectors_);
-	draw_inspectors(scene_inspectors_);
+	draw_inspectors(component_inspectors);
+	draw_inspectors(object_inspectors);
+	draw_inspectors(scene_inspectors);
 
 	ImGui::End();
 
 	if (!anything_opened)
-		dockspace_active_ = false;
+		dockspace_active = false;
+}
+
+void UnityInspector::ClearSceneCaches()
+{
+	for (auto& insp : scene_inspectors)
+		insp->ClearCaches();
 }
 
 std::shared_ptr<InstanceInspector>& UnityInspector::OpenNewInstanceInspector(const std::shared_ptr<ThreePaneDock>& _three_pane, System::Object* obj)
 {
-	auto& inspector = OpenNewInspector(this, _three_pane, component_inspectors_, obj);
+	auto& inspector = OpenNewInspector(this, _three_pane, component_inspectors, obj);
 
 	if (_three_pane)
 		_three_pane->component_inspectors.push_back(inspector);
@@ -167,7 +201,7 @@ std::shared_ptr<InstanceInspector>& UnityInspector::OpenNewInstanceInspector(con
 
 std::shared_ptr<ObjectInspector>& UnityInspector::OpenNewObjectInspector(const std::shared_ptr<ThreePaneDock>& _three_pane, UnityEngine::GameObject* obj)
 {
-	auto& inspector = OpenNewInspector(this, _three_pane, object_inspectors_, obj);
+	auto& inspector = OpenNewInspector(this, _three_pane, object_inspectors, obj);
 
 	if (_three_pane)
 		_three_pane->object_inspectors.push_back(inspector);
@@ -177,5 +211,5 @@ std::shared_ptr<ObjectInspector>& UnityInspector::OpenNewObjectInspector(const s
 
 std::shared_ptr<SceneInspector>& UnityInspector::OpenNewSceneInspector()
 {
-	return OpenNewInspector(this, nullptr, scene_inspectors_);
+	return OpenNewInspector(this, nullptr, scene_inspectors);
 }

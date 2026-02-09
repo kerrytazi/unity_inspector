@@ -12,6 +12,7 @@ struct SceneInspector : BaseInspector
 	std::string selected_scene;
 
 	std::unique_ptr<MyImGuiTextFilter> text_filter;
+	std::unordered_map<UnityEngine::GameObject*, int> filter_pass_cache;
 
 	bool expand_all_once = false;
 	bool collapse_all_once = false;
@@ -23,7 +24,10 @@ struct SceneInspector : BaseInspector
 
 	// Returns depth to object that passes test
 	// -1 if failed
-	int IsObjectPassFilter(UnityEngine::GameObject* obj);
+	int _IsObjectPassFilter(UnityEngine::GameObject* obj);
+	int IsObjectPassFilterCached(UnityEngine::GameObject* obj);
 
 	void DrawObject(UnityEngine::GameObject* obj);
+
+	void ClearCaches();
 };
