@@ -10,7 +10,7 @@ class FileLogger : public Logger
 public:
 
 	FileLogger()
-		: full_("unity_inspector/full.log")
+		: full_("unity_inspector/full.log", common_loggers::FileLogger::LoggerFlags::WithFlushEachLine())
 	{
 		cache_line_.reserve(4 * 1024);
 	}

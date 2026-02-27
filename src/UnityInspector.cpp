@@ -48,7 +48,7 @@ void UnityInspector::Load()
 {
 	DontDestroyOnLoad_exist = UnityEngine::SceneManagement::Scene::_GetDontDestroyOnLoadScene().IsValid();
 }
-
+#include "common/Log.hpp"
 void UnityInspector::Update()
 {
 	if (dockspace_active)

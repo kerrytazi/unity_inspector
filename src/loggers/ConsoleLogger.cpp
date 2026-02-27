@@ -1,3 +1,4 @@
+#ifndef NDEBUG
 #include "pch.hpp"
 
 #include "common/LoggerManager.hpp"
@@ -106,3 +107,4 @@ private:
 };
 
 static RegisterLoggerStatic<ConsoleLogger> registered;
+#endif //!NDEBUG
