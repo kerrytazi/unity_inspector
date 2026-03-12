@@ -42,17 +42,43 @@ bool MiniFieldText(TReadFunc&& read_func, TWriteFunc&& write_func)
 
 	if constexpr (std::is_same_v<std::invoke_result_t<TReadFunc>, std::u16string_view>)
 	{
-		char buf[1024];
+		char buf_[4096];
+		std::string buf_2_;
+
+		char* buf = buf_;
+		size_t buf_size = sizeof(buf_);
+
 		auto orig_name = read_func();
-		auto buf_size = su::u8(buf, sizeof(buf), orig_name);
-		buf[buf_size] = '\0';
+
+		if (orig_name.size() * 4 > buf_size) [[unlikely]]
+		{
+			buf_2_.resize(orig_name.size() * 4);
+			buf = buf_2_.data();
+			buf_size = buf_2_.size();
+		}
+
+		auto orig_u8_size = su::u8(buf, buf_size, orig_name);
+
+		buf[orig_u8_size] = '\0';
 
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (ImGui::InputText("##MiniFieldText2", buf, sizeof(buf)), flags)
+		if (ImGui::InputText("##MiniFieldText2", buf, buf_size), flags)
 		{
-			char16_t buf16[1024];
-			auto buf16_size = su::u16(buf16, sizeof(buf16)/sizeof(buf16[0]), (const char*)buf);
-			write_func(std::u16string_view(buf16, buf16_size));
+			char16_t buf16_[4096];
+			std::u16string buf16_2_;
+
+			char16_t* buf16 = buf16_;
+			size_t buf16_size = sizeof(buf16_)/sizeof(buf16_[0]);
+
+			if (buf_size > buf16_size) [[unlikely]]
+			{
+				buf16_2_.resize(buf_size);
+				buf16 = buf16_2_.data();
+				buf16_size = buf16_2_.size();
+			}
+
+			auto new_buf16_size = su::u16(buf16, buf16_size, (const char*)buf);
+			write_func(std::u16string_view(buf16, new_buf16_size));
 			return true;
 		}
 	}

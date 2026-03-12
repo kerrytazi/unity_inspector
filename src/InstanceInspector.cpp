@@ -13,6 +13,8 @@
 #include "il2cpp/Class.hpp"
 #include "il2cpp/Property.hpp"
 
+#include "System/String.hpp"
+
 InstanceInspector::InstanceInspector(UnityInspector* _unity_inspector, const std::shared_ptr<ThreePaneDock>& _three_pane, int _id, System::Object* _obj)
 	: BaseInspector(_unity_inspector, _three_pane, std::string(_obj->GetClass()->GetName()) + "##_InstanceInspector_" + su::u8(_id), _id)
 	, obj{ make_wref(_obj) }
@@ -219,6 +221,7 @@ bool InstanceInspector::Draw()
 
 						WithImGuiID(row_id, [&]() {
 							ImGui::TableNextRow();
+							ImGui::TableNextColumn();
 
 							ImGui::Selectable("##Row", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
 
@@ -236,11 +239,24 @@ bool InstanceInspector::Draw()
 								{
 									ImGui::SetClipboardText(prop_type->_GetName().data());
 								}
+								if (ImGui::MenuItem("Copy Value"))
+								{
+									if (auto it = prop_results.find(mget); it != prop_results.end())
+									{
+										auto& opt = it->second;
+
+										if (opt.has_value() && opt->is_alive())
+										{
+											auto obj = opt->get_obj();
+											auto str_repr = obj->DynamicInvoke<System::String*>("ToString");
+											ImGui::SetClipboardText(str_repr->_AsString().c_str());
+										}
+									}
+								}
 								ImGui::EndPopup();
 							}
 
 							ImGui::SameLine();
-							ImGui::TableNextColumn();
 							ImGui::TextColored(g_color_class, "%s", k->GetName().data());
 							ImGui::TableNextColumn();
 							ImGui::TextColored(g_color_name, "%s", prop->GetName().data());
@@ -255,9 +271,9 @@ bool InstanceInspector::Draw()
 								return;
 							}
 
-							if (ConditionalImGuiDisabled(!mget, [&]() { return ImGui::Button("get"); }))
+							if (ConditionalImGuiDisabled(!mget || mget->GetParametersCount() != 0, [&]() { return ImGui::Button("get") || unity_inspector->auto_call_get; }))
 							{
-								if (auto res = mget->RuntimeInvoke<System::Object*>(obj.get_obj()))
+								if (auto res = mget->RuntimeInvoke<System::Object*>(mget->IsStatic() ? nullptr : obj.get_obj()))
 									prop_results[mget] = make_ref(*res);
 								else
 									prop_results[mget] = std::nullopt;
@@ -265,7 +281,7 @@ bool InstanceInspector::Draw()
 
 							ImGui::SameLine();
 
-							if (ConditionalImGuiDisabled(!mset, [&]() { return ImGui::Button("set"); }))
+							if (ConditionalImGuiDisabled(!mset || mset->GetParametersCount() != 1, [&]() { return ImGui::Button("set"); }))
 							{
 								// TODO
 							}
@@ -291,7 +307,13 @@ bool InstanceInspector::Draw()
 										ImGui::PopItemWidth();
 
 										if (handled)
+										{
 											return;
+										}
+										else
+										{
+											ImGui::TextColored(g_color_error, "Unknown Display");
+										}
 									}
 									else
 									{

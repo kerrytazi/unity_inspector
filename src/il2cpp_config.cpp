@@ -156,12 +156,11 @@ extern "C" const void* GetIl2CppFunction(const void* GameAssemblyLibrary, const 
 				{
 					result = GetProcAddress((HINSTANCE)GameAssemblyLibrary, rename.c_str());
 
-					if (!result)
-					{
-						name = rename.c_str();
-						recheck = true;
-						continue;
-					}
+					if (result)
+						return result;
+
+					name = rename.c_str();
+					recheck = true;
 				}
 
 				if (recheck)

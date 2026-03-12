@@ -33,6 +33,8 @@ struct UnityInspector
 	bool dockspace_active = false;
 	bool DontDestroyOnLoad_exist = false;
 
+	bool auto_call_get = false;
+
 	// Only for comparison. May be non-null but invalid.
 	UnityEngine::GameObject* selected_object = nullptr;
 	System::Object* selected_instance = nullptr;

@@ -335,13 +335,18 @@ int SceneInspector::_IsObjectPassFilter(UnityEngine::GameObject* obj)
 {
 	assert(text_filter->IsActive());
 
-	auto obj_name = obj->get_name()->_AsString();
+	{
+		auto& obj_name = obj->get_name()->_AsString();
 
-	if (text_filter->IsExcluded(obj_name))
-		return -1;
+		if (!obj_name.empty() && obj_name.back() == '\0')
+			int a = 0;
 
-	if (!text_filter->HaveIncludes() || text_filter->IsIncluded(obj_name))
-		return 0;
+		if (text_filter->IsExcluded(obj_name))
+			return -1;
+
+		if (!text_filter->HaveIncludes() || text_filter->IsIncluded(obj_name))
+			return 0;
+	}
 
 	for (auto child : obj->get_transform()->GetGameObjectsView())
 		if (auto r = IsObjectPassFilterCached(child); r != -1)
